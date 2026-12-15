@@ -318,7 +318,7 @@ function setListening(on) {
 }
 function startListening() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { $('micNote').textContent = 'This browser has no speech recognition'; return false; }
+  if (!SR) { $('micNote').textContent = 'Open this in Safari to caption speech'; return false; }
   try {
     rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true;
     rec.onresult = ev => {

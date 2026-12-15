@@ -84,3 +84,11 @@ dialog::backdrop{background:#0008}
 #vRec.on{background:#c62828;color:#fff}
 #herMic.on{background:#c62828;color:#fff;border-color:#c62828}
 .nudge{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;border:2px solid var(--mom);font-weight:700}
+/* Phone layout: let the Talk screen grow and scroll instead of squeezing */
+.talk{height:auto;min-height:calc(100dvh - 60px);display:flex;flex-direction:column}
+.them .big{min-height:3.2em;flex:none}
+.mom{overflow:visible;flex:1}
+.theysaid{min-height:7em}
+.mom .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mom .row .speak{grid-column:1 / -1;order:-1}
+.ghost.tall{font-size:16px;padding:0 8px}
