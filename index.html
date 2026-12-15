@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talk with Mom</title>
+<meta name="description" content="Face-to-face conversation for a deaf signer: her signs become spoken English, and speech is shown to her as sign clips and captions.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Talk with Mom">
+<meta name="theme-color" content="#ff6b4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="tabs" role="tablist">
+  <button role="tab" id="tabTalk" aria-selected="true">Talk</button>
+  <button role="tab" id="tabSigns" aria-selected="false">Signs</button>
+</nav>
+
+<main id="talk" class="talk">
+  <section class="them" id="them" aria-label="For the hearing person">
+    <div class="label"><span>Mom says</span><span id="micNote"></span></div>
+    <div class="big" id="toThem"><span class="empty">Her words appear here, and the phone says them out loud.</span></div>
+    <button class="mic" id="mic">Tap and talk to her</button>
+  </section>
+
+  <div class="bar">
+    <button class="ghost" id="flipBtn" aria-pressed="false">Flip</button>
+    <button class="ghost" id="smaller" aria-label="Smaller text">A−</button>
+    <button class="ghost" id="bigger" aria-label="Bigger text">A+</button>
+    <button class="ghost" id="autoBtn" aria-pressed="false">Auto-speak</button>
+    <button class="ghost" id="histBtn">History</button>
+  </div>
+
+  <section class="mom" aria-label="For Mom">
+    <div class="label"><span>They said</span><button class="ghost small" id="clearBtn">Clear</button></div>
+    <div class="theysaid">
+      <video id="clip" class="clip" muted playsinline hidden></video>
+      <div class="big" id="toMom"><span class="empty">What people say shows up here, in sign when there's a clip.</span></div>
+    </div>
+    <div class="reader" id="reader" hidden>
+      <canvas id="talkCanvas" class="dots" width="640" height="360"></canvas>
+      <div class="status" id="talkStatus">Starting camera…</div>
+    </div>
+    <textarea id="say" placeholder="Sign or type here" aria-label="Your words"></textarea>
+    <div class="row">
+      <button class="ghost tall" id="signBtn" aria-pressed="false">Sign</button>
+      <button class="ghost tall" id="undoBtn">Undo word</button>
+      <button class="speak" id="speak">Speak it</button>
+    </div>
+    <div class="chips" id="chips"></div>
+  </section>
+</main>
+
+<main id="signs" class="signs" hidden>
+  <section class="card">
+    <h1>Teach a sign</h1>
+    <p class="note">Type the English word, then teach the app how her hands sign it. A clip lets the app show that sign to her when someone says the word.</p>
+    <div class="row">
+      <input id="word" placeholder="Word or phrase, e.g. thank you" autocomplete="off" autocapitalize="none">
+    </div>
+    <div class="chips" id="starter"></div>
+    <div class="row">
+      <button class="speak" id="teachBtn">Teach her hands</button>
+      <button class="them-btn" id="clipBtn">Record a clip</button>
+    </div>
+    <div class="stage">
+      <canvas id="teachCanvas" class="dots" width="640" height="360"></canvas>
+      <video id="preview" class="preview" muted playsinline hidden></video>
+      <div class="status big-status" id="teachStatus">Only her hands are used. The camera picture is never saved or sent.</div>
+    </div>
+    <div class="row" id="clipRow" hidden>
+      <button class="speak" id="keepClip">Keep clip</button>
+      <button class="ghost tall" id="redoClip">Record again</button>
+    </div>
+    <label class="check"><input type="checkbox" id="showCam"> Show the camera picture while recording clips</label>
+  </section>
+
+  <section class="card">
+    <div class="label"><h2>Try it</h2><span id="tryNote" class="note"></span></div>
+    <p class="note">Sign anything she has taught. The app shows what it reads.</p>
+    <div class="row"><button class="ghost tall" id="tryBtn" aria-pressed="false">Start trying</button></div>
+    <div class="tryout" id="tryOut"></div>
+  </section>
+
+  <section class="card">
+    <div class="label"><h2>Her signs</h2><span class="note" id="count"></span></div>
+    <div id="list" class="list"></div>
+  </section>
+
+  <section class="card">
+    <h2>Backup</h2>
+    <p class="note">Signs live only on this phone. Save a backup file now and then, and load it on a new phone.</p>
+    <div class="row">
+      <button class="ghost tall" id="exportBtn">Save backup</button>
+      <label class="ghost tall filebtn">Load backup<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+    </div>
+    <div class="note" id="backupNote"></div>
+  </section>
+</main>
+
+<dialog id="hist">
+  <div class="label"><strong class="dlg-title">Conversation</strong><button class="ghost" id="histClose">Close</button></div>
+  <div class="log" id="log"></div>
+</dialog>
+<dialog id="phr">
+  <div class="label"><strong class="dlg-title">Quick phrases</strong><button class="ghost" id="phrClose">Done</button></div>
+  <p class="note">One phrase per line.</p>
+  <textarea id="phrText" class="phrtext"></textarea>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
