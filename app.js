@@ -205,7 +205,7 @@ function speakText(text) {
   try {
     if (!('speechSynthesis' in window)) return;
     speechSynthesis.cancel();
-    if (listening) { resumeListening = true; stopListening(); }
+    if (listening && !srBroken) { resumeListening = true; stopListening(); }
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-US'; u.rate = 1;
     const v = speechSynthesis.getVoices().find(v => /en[-_]US/i.test(v.lang) && /enhanced|premium|natural/i.test(v.name)) ||
@@ -316,9 +316,13 @@ function setListening(on) {
   listening = on; $('mic').classList.toggle('on', on);
   $('mic').textContent = on ? 'Listening… tap to stop' : 'Tap and talk to her';
 }
+/* Live captions use the browser's speech recognition (Apple dictation in Safari).
+   If that is missing or blocked, an English speech model runs on the phone instead:
+   tap, talk, tap again, and the words appear. */
+let srBroken = !(window.SpeechRecognition || window.webkitSpeechRecognition);
 function startListening() {
+  if (srBroken) return startLocal();
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { $('micNote').textContent = 'Open this in Safari to caption speech'; return false; }
   try {
     rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true;
     rec.onresult = ev => {
@@ -329,21 +333,80 @@ function startListening() {
       }
       partial = interim; showCaption();
     };
-    rec.onend = () => { if (listening) { try { rec.start(); } catch { setListening(false); } } };
+    rec.onend = () => { if (listening && !srBroken) { try { rec.start(); } catch { setListening(false); } } };
     rec.onerror = ev => {
-      if (ev.error === 'not-allowed') { setListening(false); $('micNote').textContent = 'Microphone not allowed for this site (aA → Website Settings)'; }
-      else if (ev.error === 'service-not-allowed') { setListening(false); $('micNote').textContent = 'Turn on Dictation: Settings → General → Keyboard'; }
-      else if (ev.error !== 'no-speech' && ev.error !== 'aborted') $('micNote').textContent = 'Speech error: ' + ev.error;
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') {
+        srBroken = true; setListening(false);
+        $('micNote').textContent = 'Dictation unavailable, switching to the phone\'s own model…';
+        startLocal();
+      } else if (ev.error !== 'no-speech' && ev.error !== 'aborted') $('micNote').textContent = 'Speech error: ' + ev.error;
     };
-    rec.start(); setListening(true); return true;
-  } catch { return false; }
+    let started = false;
+    rec.onstart = rec.onaudiostart = () => { started = true; };
+    rec.start(); setListening(true);
+    // Some iPhones accept start() but never begin (dictation off): fall back after 2.5 s.
+    setTimeout(() => {
+      if (!started && listening && !srBroken) {
+        srBroken = true; try { rec.abort(); } catch {}
+        setListening(false); startLocal();
+      }
+    }, 2500);
+    return true;
+  } catch { srBroken = true; return startLocal(); }
 }
-function stopListening() { setListening(false); try { rec?.stop(); } catch {} partial = ''; showCaption(); }
+function stopListening() {
+  if (local.rec && local.rec.state === 'recording') { local.rec.stop(); return; }
+  setListening(false); try { rec?.stop(); } catch {} partial = ''; showCaption();
+}
+
+const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.1.2';
+const local = { asr: null, loading: null, stream: null, rec: null, chunks: [] };
+function loadLocal() {
+  return local.loading ||= (async () => {
+    const { pipeline } = await import(TJS);
+    local.asr = await pipeline('automatic-speech-recognition', 'Xenova/whisper-base.en', {
+      dtype: 'q8',
+      progress_callback: p => { if (p.status === 'progress' && p.total > 5e6) $('micNote').textContent = `Downloading speech model ${Math.round(p.progress)}% (first time only)`; },
+    });
+    return local.asr;
+  })().catch(e => { local.loading = null; throw e; });
+}
+async function pcm16k(blob) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new Ctx(); const audio = await ctx.decodeAudioData(await blob.arrayBuffer()); ctx.close?.();
+  const off = new OfflineAudioContext(1, Math.ceil(audio.duration * 16000), 16000);
+  const src = off.createBufferSource(); src.buffer = audio; src.connect(off.destination); src.start();
+  return (await off.startRendering()).getChannelData(0);
+}
+async function startLocal() {
+  loadLocal().catch(() => {});
+  try { local.stream ||= await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { $('micNote').textContent = 'Microphone not allowed: aA → Website Settings → Microphone'; setListening(false); return false; }
+  const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported?.(t)) || '';
+  local.rec = new MediaRecorder(local.stream, type ? { mimeType: type } : undefined);
+  local.chunks = []; local.rec.ondataavailable = e => e.data.size && local.chunks.push(e.data);
+  local.rec.onstop = async () => {
+    listening = false; $('mic').classList.remove('on'); $('mic').textContent = 'Working…'; $('mic').disabled = true;
+    try {
+      const pcm = await pcm16k(new Blob(local.chunks, { type: local.rec.mimeType || type }));
+      const asr = await loadLocal();
+      const out = await asr(pcm);
+      $('micNote').textContent = '';
+      gotFinal(out.text || '');
+    } catch { $('micNote').textContent = 'Could not turn that into words. Try again.'; }
+    $('mic').disabled = false; setListening(false);
+  };
+  local.rec.start();
+  listening = true; $('mic').classList.add('on'); $('mic').textContent = 'Listening… tap when done';
+  if ($('micNote').textContent.startsWith('Dictation') || $('micNote').textContent === 'Starting…') $('micNote').textContent = '';
+  return true;
+}
 $('mic').onclick = () => {
   if (listening) { resumeListening = false; stopListening(); return; }
   try { speechSynthesis.cancel(); } catch {}
   $('micNote').textContent = 'Starting…';
-  if (startListening()) setTimeout(() => { if ($('micNote').textContent === 'Starting…') $('micNote').textContent = ''; }, 1500);
+  startListening();
+  setTimeout(() => { if ($('micNote').textContent === 'Starting…') $('micNote').textContent = ''; }, 1500);
 };
 $('clearBtn').onclick = () => {
   finalText = ''; partial = ''; player.queue = []; $('clip').pause(); $('clip').hidden = true; player.playing = false; showCaption();
