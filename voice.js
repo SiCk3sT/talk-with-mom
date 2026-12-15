@@ -86,7 +86,12 @@ $('vKeep').onclick = async () => {
   await store.put({ text: list[idx], blob, type: blob.type, at: Date.now() });
   done.add(list[idx]); blob = null; $('vReview').hidden = true;
   idx = firstTodo(idx + 1); render();
+  if (done.size % 50 === 0 || done.size === list.length) {
+    $('vNudgeText').textContent = done.size === list.length ? 'All phrases recorded. Save the voice file and send it.' : `${done.size} phrases recorded. Save a backup of the voice file now.`;
+    $('vNudge').hidden = false;
+  }
 };
+$('vNudgeSave').onclick = () => { $('vNudge').hidden = true; $('vExport').click(); };
 $('vSkip').onclick = () => { $('vReview').hidden = true; blob = null; idx = (idx + 1) % list.length; render(); };
 $('vBack').onclick = () => { $('vReview').hidden = true; blob = null; idx = (idx - 1 + list.length) % list.length; render(); };
 $('vOwnSave').onclick = () => {
@@ -108,6 +113,7 @@ $('vExport').onclick = async () => {
   $('vExportNote').textContent = `Saved ${clips.length} recordings. Send this file in the project thread.`;
 };
 
+navigator.storage?.persist?.().catch(() => {});
 buildList(); refresh().then(() => { idx = firstTodo(0); render(); });
 
 
