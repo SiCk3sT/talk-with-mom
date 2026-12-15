@@ -146,13 +146,16 @@ function drawDots(canvas, hands, tint = '#ff6b4a') {
 
 /* ---------- tabs ---------- */
 function showTab(which) {
-  const talk = which === 'talk';
-  $('talk').hidden = !talk; $('signs').hidden = talk;
-  $('tabTalk').setAttribute('aria-selected', talk); $('tabSigns').setAttribute('aria-selected', !talk);
-  if (talk) { stopTeach(); stopTry(); } else { if (signing) toggleSign(); }
+  for (const t of ['talk', 'signs', 'voice']) {
+    $(t).hidden = t !== which;
+    $('tab' + t[0].toUpperCase() + t.slice(1)).setAttribute('aria-selected', t === which);
+  }
+  if (which !== 'signs') { stopTeach(); stopTry(); }
+  if (which !== 'talk' && signing) toggleSign();
 }
 $('tabTalk').onclick = () => showTab('talk');
 $('tabSigns').onclick = () => showTab('signs');
+$('tabVoice').onclick = () => showTab('voice');
 
 /* ---------- Talk: settings ---------- */
 const DEFAULT_PHRASES = [

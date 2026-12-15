@@ -19,6 +19,7 @@
 <nav class="tabs" role="tablist">
   <button role="tab" id="tabTalk" aria-selected="true">Talk</button>
   <button role="tab" id="tabSigns" aria-selected="false">Signs</button>
+  <button role="tab" id="tabVoice" aria-selected="false">Her voice</button>
 </nav>
 
 <main id="talk" class="talk">
@@ -103,6 +104,37 @@
   </section>
 </main>
 
+<main id="voice" class="signs" hidden>
+  <section class="card">
+    <h1>Teach the app her voice</h1>
+    <p class="note">She reads each phrase aloud once, in her normal voice. These recordings teach a speech model how she says English, so the other person gets clear words. They stay on this phone until you save the voice file and send it.</p>
+    <div class="label"><span id="vProgress"></span><span id="vNote"></span></div>
+    <div class="prompt" id="vPrompt"></div>
+    <div class="row"><button class="speak" id="vRec">Record</button></div>
+    <div class="row" id="vReview" hidden>
+      <button class="ghost tall" id="vPlay">Play</button>
+      <button class="ghost tall" id="vRedo">Again</button>
+      <button class="speak" id="vKeep">Keep, next</button>
+    </div>
+    <div class="row">
+      <button class="ghost tall" id="vBack">Back</button>
+      <button class="ghost tall" id="vSkip">Skip</button>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Her own phrases</h2>
+    <p class="note">Add names, places and things she says often, one per line. They join the list.</p>
+    <textarea id="vOwn" class="phrtext" placeholder="Names of family, her street, her doctor…"></textarea>
+    <div class="row"><button class="ghost tall" id="vOwnSave">Add to the list</button></div>
+  </section>
+  <section class="card">
+    <h2>Send her recordings</h2>
+    <p class="note">When she has recorded at least 150 phrases, save the voice file and send it in the project thread.</p>
+    <div class="row"><button class="ghost tall" id="vExport">Save voice file</button></div>
+    <div class="note" id="vExportNote"></div>
+  </section>
+</main>
+
 <dialog id="hist">
   <div class="label"><strong class="dlg-title">Conversation</strong><button class="ghost" id="histClose">Close</button></div>
   <div class="log" id="log"></div>
@@ -114,5 +146,6 @@
 </dialog>
 
 <script type="module" src="app.js"></script>
+<script type="module" src="voice.js"></script>
 </body>
 </html>

@@ -80,3 +80,5 @@ dialog::backdrop{background:#0008}
 .mom{overflow:auto}
 .theysaid{min-height:5.5em}
 .label h2{color:var(--ink)}
+.prompt{font-size:30px;font-weight:700;line-height:1.2;min-height:2.6em;padding:16px;border-radius:16px;background:var(--themBg)}
+#vRec.on{background:#c62828;color:#fff}
