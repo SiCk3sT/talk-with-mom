@@ -49,6 +49,7 @@
     </div>
     <textarea id="say" placeholder="Sign or type here" aria-label="Your words"></textarea>
     <div class="row">
+      <button class="ghost tall" id="herMic">Say it</button>
       <button class="ghost tall" id="signBtn" aria-pressed="false">Sign</button>
       <button class="ghost tall" id="undoBtn">Undo word</button>
       <button class="speak" id="speak">Speak it</button>
@@ -120,6 +121,11 @@
       <button class="ghost tall" id="vBack">Back</button>
       <button class="ghost tall" id="vSkip">Skip</button>
     </div>
+  </section>
+  <section class="card">
+    <h2>Her voice model</h2>
+    <p class="note" id="mStatus">No model loaded yet. After training, load the model file here, then use Say it on the Talk tab.</p>
+    <div class="row"><label class="ghost tall filebtn">Load model file<input type="file" id="mFile" accept=".zip,application/zip" hidden></label></div>
   </section>
   <section class="card">
     <h2>Her own phrases</h2>
