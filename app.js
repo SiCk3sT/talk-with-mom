@@ -331,7 +331,9 @@ function startListening() {
     };
     rec.onend = () => { if (listening) { try { rec.start(); } catch { setListening(false); } } };
     rec.onerror = ev => {
-      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { setListening(false); $('micNote').textContent = 'Microphone blocked: allow it in Settings'; }
+      if (ev.error === 'not-allowed') { setListening(false); $('micNote').textContent = 'Microphone not allowed for this site (aA → Website Settings)'; }
+      else if (ev.error === 'service-not-allowed') { setListening(false); $('micNote').textContent = 'Turn on Dictation: Settings → General → Keyboard'; }
+      else if (ev.error !== 'no-speech' && ev.error !== 'aborted') $('micNote').textContent = 'Speech error: ' + ev.error;
     };
     rec.start(); setListening(true); return true;
   } catch { return false; }
@@ -340,8 +342,8 @@ function stopListening() { setListening(false); try { rec?.stop(); } catch {} pa
 $('mic').onclick = () => {
   if (listening) { resumeListening = false; stopListening(); return; }
   try { speechSynthesis.cancel(); } catch {}
-  $('micNote').textContent = '';
-  startListening();
+  $('micNote').textContent = 'Starting…';
+  if (startListening()) setTimeout(() => { if ($('micNote').textContent === 'Starting…') $('micNote').textContent = ''; }, 1500);
 };
 $('clearBtn').onclick = () => {
   finalText = ''; partial = ''; player.queue = []; $('clip').pause(); $('clip').hidden = true; player.playing = false; showCaption();
